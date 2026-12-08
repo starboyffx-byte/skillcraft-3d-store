@@ -202,16 +202,33 @@ export default function WebGPUStage({ scrollProgressRef, paused = false, onBacke
           camera={{ position: [0.4, 0.4, 6.2], fov: 44 }}
           dpr={[1, 1.75]}
           gl={async (props) => {
-            const renderer = new THREE.WebGPURenderer({
-              ...props,
-              antialias: true,
-              alpha: true,
-              powerPreference: "high-performance"
-            });
-            await renderer.init();
-            const isWebGPU = Boolean(renderer.backend?.isWebGPUBackend);
-            onBackendReady?.(isWebGPU ? "WebGPU" : "WebGL2 Fallback");
-            return renderer;
+            const initWithBackend = async (forceWebGL) => {
+              const renderer = new THREE.WebGPURenderer({
+                ...props,
+                antialias: true,
+                alpha: true,
+                powerPreference: "high-performance",
+                forceWebGL
+              });
+              await renderer.init();
+              return renderer;
+            };
+
+            try {
+              const renderer = await Promise.race([
+                initWithBackend(false),
+                new Promise((_, reject) =>
+                  setTimeout(() => reject(new Error("WebGPU init timeout")), 2500)
+                )
+              ]);
+              const isWebGPU = Boolean(renderer.backend?.isWebGPUBackend);
+              onBackendReady?.(isWebGPU ? "WebGPU" : "WebGL2 Fallback");
+              return renderer;
+            } catch {
+              const fallbackRenderer = await initWithBackend(true);
+              onBackendReady?.("WebGL2 Fallback");
+              return fallbackRenderer;
+            }
           }}
         >
           <ambientLight intensity={0.5} />
