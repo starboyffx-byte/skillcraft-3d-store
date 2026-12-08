@@ -32,10 +32,10 @@ export default function LivePreviewModal({ niche, whatsappBaseUrl, onClose, onBo
       aria-labelledby="preview-modal-title"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="modal modal-wide glass-panel">
+      <div className="modal modal-wide editorial-panel">
         <div className="modal-head">
           <div>
-            <span className="pill-sm">{niche.badge}</span>
+            <span className="plate-tag">{niche.badge}</span>
             <h2 id="preview-modal-title">{niche.demoTitle}</h2>
             <p className="muted-sm">{niche.demoSubtitle}</p>
           </div>
@@ -47,12 +47,12 @@ export default function LivePreviewModal({ niche, whatsappBaseUrl, onClose, onBo
         <div className="prototype-device">
           <div className="prototype-bar" style={{ borderColor: niche.accent }}>
             <span className="mono muted-xs">https://{niche.id}.skillcraft.live</span>
-            <span className="badge-green">Mobile Conversion Mode</span>
+            <span className="badge-green">Interactive Sandbox</span>
           </div>
 
           <div className="prototype-body">
             <div>
-              <h3>Select a sample customer offer to test the flow</h3>
+              <h3>Select a customer offer to test</h3>
               <div className="demo-services">
                 {niche.services.map((srv, idx) => (
                   <button
@@ -93,7 +93,7 @@ export default function LivePreviewModal({ niche, whatsappBaseUrl, onClose, onBo
                     onBookTemplate("pkg-same-day");
                   }}
                 >
-                  Deploy This Template for My Brand (₹999 Adv)
+                  Deploy This Template (₹999 Adv)
                 </button>
               </div>
             </div>

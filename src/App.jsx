@@ -1,43 +1,45 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CATALOG } from "../shared/catalog.js";
-import HeroCanvas from "./components/HeroCanvas.jsx";
+import WebGPUStage from "./scene/WebGPUStage.jsx";
 import CheckoutModal from "./components/CheckoutModal.jsx";
 import ToolkitModal from "./components/ToolkitModal.jsx";
 import LeadAutomationConsole from "./components/LeadAutomationConsole.jsx";
 import LivePreviewModal from "./components/LivePreviewModal.jsx";
-import { IconArrowRight, IconBolt, IconCheck, IconClose, IconQr, IconSpark } from "./components/Icons.jsx";
+import { IconArrowRight, IconCheck, IconClose, IconQr, IconSpark } from "./components/Icons.jsx";
 
-const HERO_PILLARS = [
-  {
-    id: "agents",
-    label: "Agentic AI Funnels",
-    caption: "24/7 WhatsApp + CRM qualification bots capture leads in under 15s."
-  },
-  {
-    id: "funnel",
-    label: "Spatial 3D UX",
-    caption: "Interactive React + Three.js showcases build trust before the scroll ends."
-  },
-  {
-    id: "settlement",
-    label: "0%-Fee Kotak UPI",
-    caption: "Server-signed UPI orders + instant UTR verification settle straight to bank."
-  }
+gsap.registerPlugin(ScrollTrigger);
+
+const CHAPTER_LABELS = [
+  "PROLOGUE · SPATIAL WEB",
+  "ACT I · THE 15-SECOND LEAK",
+  "ACT II · TRAVERTINE CRAFT",
+  "ACT III · 2026 MASTERY INDEX",
+  "FINALE · DIRECT SETTLEMENT"
 ];
 
 export default function App() {
+  const scrollProgressRef = useRef(0);
+  const pageRef = useRef(null);
+
   const [brand, setBrand] = useState(CATALOG.brand);
-  const [activePillar, setActivePillar] = useState("agents");
+  const [backendLabel, setBackendLabel] = useState("WebGPU Ready");
+  const [activeChapterIdx, setActiveChapterIdx] = useState(0);
   const [pause3D, setPause3D] = useState(false);
+
   const [activePatternId, setActivePatternId] = useState(CATALOG.growthPatterns[0].id);
-  const [category, setCategory] = useState("All");
-  const [search, setSearch] = useState("");
   const [activeNicheId, setActiveNicheId] = useState(CATALOG.niches[0].id);
   const [previewNiche, setPreviewNiche] = useState(null);
-  const [selectedGoal, setSelectedGoal] = useState("whatsapp-ai-bot");
+
+  const [category, setCategory] = useState("All");
+  const [search, setSearch] = useState("");
+  const [selectedGoal, setSelectedGoal] = useState("spatial-3d-site");
+
   const [clientsPerMo, setClientsPerMo] = useState(5);
   const [pkgPrice, setPkgPrice] = useState(3999);
-  const [courseSales, setCourseSales] = useState(12);
+  const [courseSales, setCourseSales] = useState(14);
+
   const [checkoutItemId, setCheckoutItemId] = useState(null);
   const [syllabusCourse, setSyllabusCourse] = useState(null);
   const [toolkitOpen, setToolkitOpen] = useState(false);
@@ -57,6 +59,52 @@ export default function App() {
     const t = setTimeout(() => setToast(""), 2600);
     return () => clearTimeout(t);
   }, [toast]);
+
+  useEffect(() => {
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: document.documentElement,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: true,
+        onUpdate: (self) => {
+          scrollProgressRef.current = self.progress;
+          const idx = Math.min(
+            CHAPTER_LABELS.length - 1,
+            Math.floor(self.progress * CHAPTER_LABELS.length)
+          );
+          setActiveChapterIdx((prev) => (prev === idx ? prev : idx));
+        }
+      });
+
+      if (!reduced) {
+        gsap.utils.toArray(".reveal-plate").forEach((el) => {
+          gsap.fromTo(
+            el,
+            { y: 28, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.75,
+              ease: "power2.out",
+              scrollTrigger: {
+                trigger: el,
+                start: "top 86%",
+                once: true
+              }
+            }
+          );
+        });
+      }
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, []);
 
   const categories = useMemo(
     () => ["All", ...new Set(CATALOG.courses.map((c) => c.category))],
@@ -86,11 +134,6 @@ export default function App() {
     [activeNicheId]
   );
 
-  const activePillarMeta = useMemo(
-    () => HERO_PILLARS.find((p) => p.id === activePillar) || HERO_PILLARS[0],
-    [activePillar]
-  );
-
   const projectedMonthly = useMemo(() => {
     const safeClients = Math.max(0, Number(clientsPerMo) || 0);
     const safeCourseSales = Math.max(0, Number(courseSales) || 0);
@@ -99,293 +142,348 @@ export default function App() {
 
   const whatsappBaseUrl = `https://wa.me/${brand.whatsappNumber}`;
 
-  const jumpToAutomation = (goalValue) => {
+  const jumpToCommission = (goalValue) => {
     setSelectedGoal(goalValue);
-    document.getElementById("automate")?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById("commission")?.scrollIntoView({ behavior: "smooth" });
   };
 
   return (
-    <>
+    <div ref={pageRef} className="site-shell">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
 
+      {/* Persistent Scroll-Driven Three.js WebGPU + TSL Backdrop */}
+      <WebGPUStage
+        scrollProgressRef={scrollProgressRef}
+        paused={pause3D}
+        onBackendReady={(label) => setBackendLabel(label)}
+      />
+
       <header className="topbar">
         <div className="container topbar-inner">
-          <a href="#top" className="brand">
-            <span className="brand-mark" aria-hidden="true">SC</span>
+          <a href="#prologue" className="brand">
+            <span className="brand-dot" aria-hidden="true" />
             <span>{brand.name}</span>
           </a>
 
-          <nav className="nav-links" aria-label="Primary navigation">
-            <a href="#growth-engine">Growth Engine</a>
-            <a href="#demos">Live Demos</a>
-            <a href="#courses">2026 Skills</a>
-            <a href="#packs">Vaults</a>
-            <a href="#automate">Automate</a>
+          <nav className="nav-links" aria-label="Story chapters">
+            <a href="#act-one">01 Pattern</a>
+            <a href="#act-two">02 Craft</a>
+            <a href="#act-three">03 Academy</a>
+            <a href="#packages">04 Studio</a>
+            <a href="#commission">05 Commission</a>
           </nav>
 
           <div className="nav-actions">
+            <button
+              type="button"
+              className="btn btn-xs btn-ghost"
+              onClick={() => setPause3D((p) => !p)}
+              title="Toggle 3D camera motion"
+            >
+              {pause3D ? "Play 3D" : "Pause 3D"}
+            </button>
             <button type="button" className="btn btn-sm btn-ghost" onClick={() => setToolkitOpen(true)}>
               <IconQr size={15} />
-              <span>UPI QR Tool</span>
+              <span>QR Tool</span>
             </button>
-            <a className="btn btn-sm btn-primary" href="#automate">
-              Book Setup
+            <a className="btn btn-sm btn-primary" href="#commission">
+              Commission
             </a>
           </div>
         </div>
       </header>
 
+      {/* Live WebGPU Telemetry Pill */}
+      <aside className="story-hud" aria-label="Story chapter indicator">
+        <span className="mono">{CHAPTER_LABELS[activeChapterIdx]}</span>
+        <span className="hud-sep" aria-hidden="true">/</span>
+        <span className="mono hud-gpu">{backendLabel}</span>
+      </aside>
+
       <main id="main-content">
-        <section id="top" className="hero-3d">
-          <HeroCanvas activePillar={activePillar} paused={pause3D} />
-
-          <div className="container hero-overlay">
-            <div className="hero-grid">
-              <div className="hero-copy">
-                <div className="pill">
-                  <span className="dot-live" aria-hidden="true" />
-                  <span>Direct Kotak Settlement · Verified Spatial Engine</span>
-                </div>
-
-                <h1 className="kinetic-title">
-                  One automated 3D system for leads, high-income skills, and direct UPI revenue.
+        {/* PROLOGUE */}
+        <section id="prologue" className="chapter hero-monograph">
+          <div className="container">
+            <div className="hero-split">
+              <div className="hero-editorial">
+                <div className="mono kicker">MONOGRAPH 2026 · {brand.owner.toUpperCase()}</div>
+                <h1 className="display-headline">
+                  Digital craftsmanship shaped in <em className="serif-italic">real-time WebGPU</em> &amp; autonomous flow.
                 </h1>
-
-                <p className="hero-sub">
-                  Built on 2026 growth patterns: capture warm buyers in under 15 seconds, demonstrate live agency templates, sell high-income skill tracks, and settle directly into your Kotak bank account with zero gateway fees.
+                <p className="lead-copy">
+                  A unified cinema storefront where interactive 3D architecture, instant AI lead routing, 9 high-income engineering skills, and direct zero-fee Kotak UPI settlement live inside one deliberate narrative.
                 </p>
 
-                <div className="hero-cta">
-                  <a className="btn btn-primary" href="#automate">
-                    <span>Launch Automated Inquiry</span>
+                <div className="hero-cta-row">
+                  <a className="btn btn-primary" href="#commission">
+                    <span>Start Automated Brief</span>
                     <IconArrowRight size={16} />
                   </a>
-                  <a className="btn btn-secondary" href="#courses">
-                    <span>Explore 9 High-Income Skills</span>
+                  <a className="btn btn-secondary" href="#act-three">
+                    <span>Browse 9 Skill Tracks</span>
                   </a>
                   <button type="button" className="btn btn-ghost" onClick={() => setToolkitOpen(true)}>
-                    <IconQr size={15} />
-                    <span>Free Quote + QR Tool</span>
+                    <span>Free UPI Quote Tool</span>
                   </button>
                 </div>
 
-                <div className="hero-metrics">
-                  <div className="metric-item">
-                    <strong className="tabular-nums">0%</strong>
-                    <span className="muted-xs">Gateway Commission</span>
+                <dl className="hero-stats-strip">
+                  <div>
+                    <dt>Renderer</dt>
+                    <dd className="mono tabular-nums">{backendLabel} + TSL</dd>
                   </div>
-                  <div className="metric-item">
-                    <strong className="tabular-nums">9 Tracks</strong>
-                    <span className="muted-xs">2026 Career Skills</span>
+                  <div>
+                    <dt>Settlement</dt>
+                    <dd className="mono tabular-nums">0% Fee Direct UPI</dd>
                   </div>
-                  <div className="metric-item">
-                    <strong className="tabular-nums">&lt; 15s</strong>
-                    <span className="muted-xs">WhatsApp Lead Routing</span>
+                  <div>
+                    <dt>Lead Speed</dt>
+                    <dd className="mono tabular-nums">&lt; 15s WhatsApp Brief</dd>
                   </div>
-                </div>
+                </dl>
               </div>
 
-              <aside className="hero-control-dock glass-panel" aria-label="3D spatial system telemetry">
-                <div className="dock-header">
-                  <span className="muted-xs mono">SPATIAL_CORE_R3F</span>
-                  <button
-                    type="button"
-                    className="btn btn-xs btn-ghost"
-                    onClick={() => setPause3D((prev) => !prev)}
-                  >
-                    {pause3D ? "Resume 3D" : "Pause 3D"}
-                  </button>
-                </div>
+              <figure className="hero-plate reveal-plate">
+                <img
+                  src="/images/hero-sculpture.jpg"
+                  alt="Obsidian and brushed brass kinetic gyroscope sculpture illuminated by warm gold and cyan rim lighting"
+                  width="1280"
+                  height="720"
+                  fetchPriority="high"
+                  className="plate-image"
+                />
+                <figcaption className="plate-caption">
+                  <span className="mono">PLATE 01 · SPATIAL GYROSCOPE</span>
+                  <span>Interactive Forma GLB + WebGPU TSL Horizon Active in Background</span>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
 
-                <div className="pillar-tabs" role="tablist" aria-label="System pillars">
-                  {HERO_PILLARS.map((p) => (
+        {/* ACT I: 2026 PATTERN RECOGNITION */}
+        <section id="act-one" className="chapter chapter-dark">
+          <div className="container">
+            <div className="chapter-meta-bar">
+              <span className="mono chapter-code">ACT I · 2026 CONVERSION PATTERN RECOGNITION</span>
+              <span className="mono chapter-line" />
+            </div>
+
+            <div className="split-editorial">
+              <div>
+                <h2 className="chapter-title">
+                  Why static pages lose warm buyers in <em className="serif-italic">fifteen seconds</em>
+                </h2>
+                <p className="lead-copy">
+                  In 2026, attention breaks at the gap between curiosity and response. Select your business stage below to inspect the exact friction loop and our automated architectural fix.
+                </p>
+
+                <div className="tabs chapter-tabs" role="tablist" aria-label="Business growth stage selector">
+                  {CATALOG.growthPatterns.map((pattern) => (
                     <button
-                      key={p.id}
+                      key={pattern.id}
                       type="button"
                       role="tab"
-                      aria-selected={activePillar === p.id}
-                      className={`pillar-btn ${activePillar === p.id ? "active" : ""}`}
-                      onClick={() => setActivePillar(p.id)}
+                      aria-selected={activePattern.id === pattern.id}
+                      className={`tab-btn ${activePattern.id === pattern.id ? "active" : ""}`}
+                      onClick={() => setActivePatternId(pattern.id)}
                     >
-                      {p.label}
+                      {pattern.stage}
                     </button>
                   ))}
                 </div>
 
-                <p className="muted-sm">{activePillarMeta.caption}</p>
-
-                <div className="dock-actions">
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-primary btn-full"
-                    onClick={() => setCheckoutItemId("pkg-spatial-3d")}
-                  >
-                    Reserve 3D Storefront Build (₹2,999 Adv)
-                  </button>
-                </div>
-              </aside>
-            </div>
-          </div>
-        </section>
-
-        <section id="growth-engine" className="section">
-          <div className="container">
-            <div className="section-head">
-              <span className="eyebrow">2026 Business Pattern Recognition</span>
-              <h2>Pick your stage to inspect the automated growth loop</h2>
-              <p className="muted">
-                Modern buyers expect interactive proof, instant WhatsApp responses, and one-tap UPI checkout instead of slow static brochures.
-              </p>
-            </div>
-
-            <div className="tabs" role="tablist" aria-label="Business growth stage selector">
-              {CATALOG.growthPatterns.map((pattern) => (
-                <button
-                  key={pattern.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={activePattern.id === pattern.id}
-                  className={`tab-btn ${activePattern.id === pattern.id ? "active" : ""}`}
-                  onClick={() => setActivePatternId(pattern.id)}
-                >
-                  {pattern.stage}
-                </button>
-              ))}
-            </div>
-
-            <div className="pattern-stage glass-panel">
-              <div className="pattern-col">
-                <div className="pattern-label">
-                  <IconBolt size={15} />
-                  <span>Observed Signal &amp; Bottleneck</span>
-                </div>
-                <h3>{activePattern.stage}</h3>
-                <p className="muted-sm"><strong>Buyer signal:</strong> {activePattern.signal}</p>
-                <p className="muted-sm"><strong>Revenue leak:</strong> {activePattern.bottleneck}</p>
-              </div>
-
-              <div className="pattern-col">
-                <div className="pattern-label">
-                  <IconSpark size={15} />
-                  <span>Automated 2026 Architecture</span>
-                </div>
-                <p className="pattern-flow">{activePattern.automationLoop}</p>
-                <div className="pattern-kpis">
-                  <div>
-                    <span className="muted-xs">Impact</span>
-                    <strong className="tabular-nums">{activePattern.liftMetric}</strong>
+                <article className="editorial-panel pattern-dossier reveal-plate">
+                  <div className="dossier-row">
+                    <span className="mono muted-xs">OBSERVED SIGNAL</span>
+                    <p>{activePattern.signal}</p>
                   </div>
-                  <div>
-                    <span className="muted-xs">Benchmark</span>
-                    <strong className="tabular-nums">{activePattern.benchmark}</strong>
+                  <div className="dossier-row">
+                    <span className="mono muted-xs">REVENUE LEAK</span>
+                    <p>{activePattern.bottleneck}</p>
                   </div>
-                </div>
-                <div className="pattern-actions">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => jumpToAutomation(activePattern.recommendedGoal)}
-                  >
-                    Route to Automated Setup
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => setCheckoutItemId(activePattern.recommendedItemId)}
-                  >
-                    Unlock Recommended Stack
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="demos" className="section">
-          <div className="container">
-            <div className="section-head">
-              <span className="eyebrow">Embedded Niche Prototypes</span>
-              <h2>Interactive high-converting templates inside this single site</h2>
-              <p className="muted">
-                Inspect AI agencies, fitness studios, and creator cohorts live, or open the interactive mobile prototype drawer before ordering.
-              </p>
-            </div>
-
-            <div className="tabs" role="tablist" aria-label="Interactive template niches">
-              {CATALOG.niches.map((niche) => (
-                <button
-                  key={niche.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={niche.id === activeNiche.id}
-                  className={`tab-btn ${niche.id === activeNiche.id ? "active" : ""}`}
-                  onClick={() => setActiveNicheId(niche.id)}
-                >
-                  {niche.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="demo-shell glass-panel">
-              <div>
-                <span className="pill-sm">{activeNiche.badge}</span>
-                <h3>{activeNiche.demoTitle}</h3>
-                <p className="muted-sm">{activeNiche.demoSubtitle}</p>
-                <ul className="feature-list">
-                  {activeNiche.highlights.map((item) => (
-                    <li key={item}>
-                      <span className="check-icon"><IconCheck /></span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="demo-action-row">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => setPreviewNiche(activeNiche)}
-                  >
-                    Open Interactive Prototype
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => setCheckoutItemId("pkg-same-day")}
-                  >
-                    Launch in 6 Hours (₹999 Adv)
-                  </button>
-                </div>
-              </div>
-
-              <div className="demo-services">
-                {activeNiche.services.map((srv) => (
-                  <div className="demo-service-row" key={srv.name}>
+                  <div className="dossier-highlight">
+                    <span className="mono plate-tag">
+                      <IconSpark size={14} /> AUTOMATED 2026 ARCHITECTURE
+                    </span>
+                    <p>{activePattern.automationLoop}</p>
+                  </div>
+                  <div className="dossier-metrics tabular-nums">
                     <div>
-                      <strong>{srv.name}</strong>
-                      <small>{srv.time}</small>
+                      <span className="muted-xs">Measured Lift</span>
+                      <strong>{activePattern.liftMetric}</strong>
                     </div>
-                    <strong className="mono tabular-nums">{srv.price}</strong>
+                    <div>
+                      <span className="muted-xs">Target Outcome</span>
+                      <strong>{activePattern.benchmark}</strong>
+                    </div>
                   </div>
-                ))}
+                  <div className="hero-cta-row">
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => jumpToCommission(activePattern.recommendedGoal)}
+                    >
+                      Automate This Flow
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => setCheckoutItemId(activePattern.recommendedItemId)}
+                    >
+                      Unlock Stack Directly
+                    </button>
+                  </div>
+                </article>
+              </div>
+
+              <figure className="editorial-plate reveal-plate">
+                <img
+                  src="/images/chapter-agents.jpg"
+                  alt="Smoked optical glass prisms and luminous amber fiber pathways across basalt monoliths"
+                  width="1280"
+                  height="720"
+                  loading="lazy"
+                  className="plate-image"
+                />
+                <figcaption className="plate-caption">
+                  <span className="mono">PLATE 02 · AGENTIC ROUTING</span>
+                  <span>Autonomous WhatsApp Bots + Server Validation Replace Manual Inbox Delays</span>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ACT II: SUNLIT TRAVERTINE INTERLUDE — SPATIAL CRAFT & LIVE PROTOTYPES */}
+        <section id="act-two" className="chapter chapter-travertine">
+          <div className="container">
+            <div className="chapter-meta-bar travertine-bar">
+              <span className="mono chapter-code">ACT II · TRAVERTINE STUDIO GALLERY</span>
+              <span className="mono chapter-line" />
+            </div>
+
+            <div className="split-editorial">
+              <div className="gallery-stack">
+                <figure className="travertine-plate reveal-plate">
+                  <img
+                    src="/images/chapter-craft.jpg"
+                    alt="Sunlit architectural travertine stone desk with mirror chrome geometric polyhedron and matte hardware dial"
+                    width="1280"
+                    height="720"
+                    loading="lazy"
+                    className="plate-image"
+                  />
+                  <figcaption className="plate-caption travertine-caption">
+                    <span className="mono">PLATE 03 · SWISS TACTILE CRAFT</span>
+                    <span>High-Contrast Daylight Study · Responsive Interactive Prototypes</span>
+                  </figcaption>
+                </figure>
+
+                <div className="forma-render-card reveal-plate">
+                  <img
+                    src="/images/forma-sculpture-preview.png"
+                    alt="Watertight CAD isometric render of the kinetic brass and obsidian sculpture exported via Forma"
+                    width="768"
+                    height="768"
+                    loading="lazy"
+                    className="forma-thumb"
+                  />
+                  <div>
+                    <span className="mono travertine-eyebrow">FORMA ENGINE ASSET</span>
+                    <h3>Precision GLB Geometry</h3>
+                    <p className="travertine-muted">
+                      Engineered in Rust (`WT=ok NM=0`) and streamed directly into the live WebGPU canvas behind this page.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <h2 className="chapter-title travertine-ink">
+                  Test live industry worlds before commissioning a <em className="serif-italic">single pixel</em>
+                </h2>
+                <p className="travertine-muted">
+                  Switch sectors to inspect mobile booking flows, service menus, and instant advance checkout mechanics built inside this monograph.
+                </p>
+
+                <div className="tabs travertine-tabs" role="tablist" aria-label="Interactive sector prototypes">
+                  {CATALOG.niches.map((niche) => (
+                    <button
+                      key={niche.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={niche.id === activeNiche.id}
+                      className={`tab-btn travertine-tab ${niche.id === activeNiche.id ? "active" : ""}`}
+                      onClick={() => setActiveNicheId(niche.id)}
+                    >
+                      {niche.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="travertine-card reveal-plate">
+                  <span className="mono travertine-eyebrow">{activeNiche.badge}</span>
+                  <h3 className="travertine-ink">{activeNiche.demoTitle}</h3>
+                  <p className="travertine-muted">{activeNiche.demoSubtitle}</p>
+
+                  <div className="travertine-services">
+                    {activeNiche.services.map((srv) => (
+                      <div className="travertine-service-row" key={srv.name}>
+                        <div>
+                          <strong>{srv.name}</strong>
+                          <small>{srv.time}</small>
+                        </div>
+                        <span className="mono tabular-nums">{srv.price}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="hero-cta-row">
+                    <button
+                      type="button"
+                      className="btn btn-ink"
+                      onClick={() => setPreviewNiche(activeNiche)}
+                    >
+                      Launch Live Prototype Sandbox
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-travertine-outline"
+                      onClick={() => setCheckoutItemId("pkg-same-day")}
+                    >
+                      Order Similar (₹999 Adv)
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        <section id="courses" className="section">
+        {/* ACT III: 2026 HIGH-INCOME SKILLS CATALOG & VAULTS */}
+        <section id="act-three" className="chapter chapter-dark">
           <div className="container">
-            <div className="section-head">
-              <span className="eyebrow">2026 High-Income Skills Academy</span>
-              <h2>9 job-ready AI, automation &amp; engineering tracks</h2>
-              <p className="muted">
-                Practical curriculum curated for Indian founders and freelancers—enroll once via direct Kotak UPI and receive access immediately.
+            <div className="chapter-meta-bar">
+              <span className="mono chapter-code">ACT III · HIGH-INCOME SKILLS &amp; DIGITAL VAULTS</span>
+              <span className="mono chapter-line" />
+            </div>
+
+            <div className="section-intro-split">
+              <div>
+                <h2 className="chapter-title">
+                  Nine production skills for <em className="serif-italic">2026 technical leverage</em>
+                </h2>
+              </div>
+              <p className="lead-copy">
+                Skip theory-heavy filler. Master MCP Agents, n8n workflows, React + Three.js WebGPU, retention editing, and Ads CRO—enroll via server-verified Kotak UPI with zero platform cuts.
               </p>
             </div>
 
             <div className="filter-bar">
-              <div className="tabs" role="tablist" aria-label="Filter courses by category">
+              <div className="tabs" role="tablist" aria-label="Filter skill tracks">
                 {categories.map((cat) => (
                   <button
                     key={cat}
@@ -400,7 +498,7 @@ export default function App() {
                 ))}
               </div>
               <label className="search-label" htmlFor="course-search">
-                <span className="sr-only">Search courses</span>
+                <span className="sr-only">Search 2026 skills</span>
                 <input
                   id="course-search"
                   name="courseSearch"
@@ -408,14 +506,14 @@ export default function App() {
                   className="input search-input"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search MCP, n8n, Three.js, Ads…"
+                  placeholder="Filter MCP, WebGPU, n8n, Ads…"
                 />
               </label>
             </div>
 
             {filteredCourses.length === 0 ? (
-              <div className="empty-state glass-panel">
-                <p className="muted">No skill track matches “{search}”. Reset filters to view all 9 tracks.</p>
+              <div className="empty-state editorial-panel">
+                <p className="muted">No track matches “{search}”.</p>
                 <button
                   type="button"
                   className="btn btn-sm btn-secondary"
@@ -424,112 +522,115 @@ export default function App() {
                     setSearch("");
                   }}
                 >
-                  Show All Courses
+                  Reset Archive Filter
                 </button>
               </div>
             ) : (
-              <div className="grid-3">
-                {filteredCourses.map((course) => (
-                  <article className="card glass-panel" key={course.id}>
+              <div className="index-grid">
+                {filteredCourses.map((course, idx) => (
+                  <article className="archive-card editorial-panel reveal-plate" key={course.id}>
                     <div>
-                      <div className="card-top">
-                        <span className="chip">{course.category}</span>
-                        <span className="badge-green">{course.level}</span>
+                      <div className="archive-card-head">
+                        <span className="mono muted-xs">TRACK 0{idx + 1} · {course.category}</span>
+                        <span className="badge-green">{course.badge}</span>
                       </div>
                       <h3>{course.title}</h3>
                       <p className="muted-sm">{course.summary}</p>
+                    </div>
+                    <div>
                       <div className="meta-row tabular-nums">
                         <span>{course.duration}</span>
                         <span>·</span>
-                        <span>{course.badge}</span>
+                        <span>{course.level}</span>
                       </div>
-                    </div>
-
-                    <div>
-                      <div className="price-row tabular-nums">
-                        <span className="price-main">₹{course.price}</span>
-                        <span className="price-strike">₹{course.originalPrice}</span>
-                      </div>
-                      <div className="card-actions">
-                        <button type="button" className="btn btn-ghost" onClick={() => setSyllabusCourse(course)}>
-                          Syllabus
-                        </button>
-                        <button type="button" className="btn btn-primary" onClick={() => setCheckoutItemId(course.id)}>
-                          Buy UPI
-                        </button>
+                      <div className="archive-footer">
+                        <div className="price-pair tabular-nums">
+                          <strong className="price-main">₹{course.price}</strong>
+                          <span className="price-strike">₹{course.originalPrice}</span>
+                        </div>
+                        <div className="card-actions-inline">
+                          <button type="button" className="btn btn-xs btn-ghost" onClick={() => setSyllabusCourse(course)}>
+                            Syllabus
+                          </button>
+                          <button type="button" className="btn btn-xs btn-primary" onClick={() => setCheckoutItemId(course.id)}>
+                            Buy UPI
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </article>
                 ))}
               </div>
             )}
-          </div>
-        </section>
 
-        <section id="packs" className="section">
-          <div className="container">
-            <div className="section-head">
-              <span className="eyebrow">Instant Digital Vaults</span>
-              <h2>Deploy faster with templates, closing scripts &amp; Python CLI</h2>
-            </div>
-
-            <div className="grid-3">
-              {CATALOG.digitalPacks.map((pack) => (
-                <article className="card glass-panel" key={pack.id}>
-                  <div>
-                    <div className="card-top">
-                      <span className="chip">{pack.category}</span>
-                      <span className="badge-green">{pack.badge}</span>
+            <div className="vaults-divider">
+              <h3 className="vaults-title">Instant Digital Toolkits &amp; Python Automation Vaults</h3>
+              <div className="grid-3">
+                {CATALOG.digitalPacks.map((pack) => (
+                  <article className="editorial-panel vault-card reveal-plate" key={pack.id}>
+                    <div>
+                      <span className="plate-tag">{pack.badge}</span>
+                      <h3>{pack.name}</h3>
+                      <p className="muted-sm">{pack.summary}</p>
+                      <ul className="feature-list">
+                        {pack.includes.map((line) => (
+                          <li key={line}>
+                            <span className="check-icon"><IconCheck /></span>
+                            <span>{line}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    <h3>{pack.name}</h3>
-                    <p className="muted-sm">{pack.summary}</p>
-                    <ul className="feature-list">
-                      {pack.includes.map((line) => (
-                        <li key={line}>
-                          <span className="check-icon"><IconCheck /></span>
-                          <span>{line}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div>
-                    <div className="price-row tabular-nums">
-                      <span className="price-main">₹{pack.price}</span>
-                      <span className="price-strike">₹{pack.originalPrice}</span>
+                    <div className="vault-bottom">
+                      <div className="price-pair tabular-nums">
+                        <strong className="price-main">₹{pack.price}</strong>
+                        <span className="price-strike">₹{pack.originalPrice}</span>
+                      </div>
+                      <button type="button" className="btn btn-sm btn-primary" onClick={() => setCheckoutItemId(pack.id)}>
+                        Unlock Now
+                      </button>
                     </div>
-                    <button type="button" className="btn btn-primary btn-full" onClick={() => setCheckoutItemId(pack.id)}>
-                      Unlock Pack via Direct UPI
-                    </button>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
-        <section id="packages" className="section">
+        {/* ACT IV: STUDIO PACKAGES & REVENUE SIMULATOR */}
+        <section id="packages" className="chapter chapter-dark">
           <div className="container">
-            <div className="section-head">
-              <span className="eyebrow">Done-For-You Agency Packages</span>
-              <h2>Launch a conversion site or automated AI growth stack</h2>
-              <p className="muted">Reserve with a 50% token advance; pay the remaining half only after preview approval.</p>
+            <div className="chapter-meta-bar">
+              <span className="mono chapter-code">ACT IV · STUDIO COMMISSIONS &amp; CASHFLOW</span>
+              <span className="mono chapter-line" />
+            </div>
+
+            <div className="section-intro-split">
+              <h2 className="chapter-title">
+                Done-for-you WebGPU <em className="serif-italic">studio tiers</em>
+              </h2>
+              <p className="lead-copy">
+                Book with a 50% advance straight to Kotak UPI; settle the balance only once the live interactive preview earns your approval.
+              </p>
             </div>
 
             <div className="grid-3">
               {CATALOG.packages.map((pkg) => {
                 const advanceInr = Math.round((pkg.price * pkg.advancePercent) / 100);
                 return (
-                  <article className={`card glass-panel ${pkg.popular ? "featured-card" : ""}`} key={pkg.id}>
+                  <article
+                    className={`editorial-panel tier-card reveal-plate ${pkg.popular ? "tier-featured" : ""}`}
+                    key={pkg.id}
+                  >
                     <div>
-                      <div className="card-top">
-                        <span className="chip">{pkg.delivery}</span>
-                        {pkg.popular && <span className="badge-green">Best ROI</span>}
+                      <div className="archive-card-head">
+                        <span className="mono muted-xs">{pkg.delivery}</span>
+                        {pkg.popular && <span className="badge-green">Recommended</span>}
                       </div>
                       <h3>{pkg.name}</h3>
                       <p className="muted-sm">{pkg.bestFor}</p>
-                      <div className="price-row tabular-nums">
-                        <span className="price-main">₹{pkg.price.toLocaleString("en-IN")}</span>
+                      <div className="price-pair tabular-nums">
+                        <strong className="price-main">₹{pkg.price.toLocaleString("en-IN")}</strong>
                         <span className="muted-xs">₹{advanceInr.toLocaleString("en-IN")} advance</span>
                       </div>
                       <ul className="feature-list">
@@ -550,18 +651,18 @@ export default function App() {
               })}
             </div>
 
-            <div className="planner-box glass-panel">
+            <div className="editorial-panel simulator-plate reveal-plate">
               <div>
-                <span className="eyebrow">Revenue Simulator</span>
-                <h3>Project monthly cashflow with SkillCraft</h3>
+                <span className="mono muted-xs">CASHFLOW PROJECTION MODEL</span>
+                <h3>Calculate recurring solo studio income</h3>
                 <div className="kpi-readout">
-                  <span>Projected Monthly Income (0% gateway fees)</span>
+                  <span className="muted-xs">Net Monthly Cashflow (0% payment fees)</span>
                   <strong className="tabular-nums">₹{projectedMonthly.toLocaleString("en-IN")} / month</strong>
                 </div>
               </div>
               <div className="planner-inputs">
                 <label className="field" htmlFor="sim-clients">
-                  <span>Website / Automation Clients per month</span>
+                  <span>Monthly Builds / Clients</span>
                   <input
                     id="sim-clients"
                     name="clientsPerMonth"
@@ -574,7 +675,7 @@ export default function App() {
                   />
                 </label>
                 <label className="field" htmlFor="sim-pkg">
-                  <span>Average Build Package (₹)</span>
+                  <span>Average Commission Tier</span>
                   <select
                     id="sim-pkg"
                     name="packagePrice"
@@ -584,11 +685,11 @@ export default function App() {
                   >
                     <option value={1999}>₹1,999 Same-Day</option>
                     <option value={3999}>₹3,999 AI Lead Engine</option>
-                    <option value={5999}>₹5,999 3D Spatial Stack</option>
+                    <option value={5999}>₹5,999 WebGPU Spatial</option>
                   </select>
                 </label>
                 <label className="field" htmlFor="sim-courses">
-                  <span>Course / Vault Sales per month</span>
+                  <span>Monthly Course / Vault Units</span>
                   <input
                     id="sim-courses"
                     name="courseSalesPerMonth"
@@ -601,13 +702,13 @@ export default function App() {
                   />
                 </label>
                 <div className="field">
-                  <span>Quick Action</span>
+                  <span>Kickoff Action</span>
                   <button
                     type="button"
                     className="btn btn-secondary btn-full"
-                    onClick={() => jumpToAutomation("full-automation-retainer")}
+                    onClick={() => jumpToCommission("full-automation-retainer")}
                   >
-                    Build This Income Stack
+                    Commission This Stack
                   </button>
                 </div>
               </div>
@@ -615,6 +716,7 @@ export default function App() {
           </div>
         </section>
 
+        {/* FINALE: AUTOMATED INTAKE CONSOLE */}
         <LeadAutomationConsole
           selectedGoal={selectedGoal}
           onGoalChange={setSelectedGoal}
@@ -627,14 +729,16 @@ export default function App() {
         <div className="container footer-inner">
           <div>
             <strong>{brand.name}</strong>
-            <p className="muted-xs">All-in-one Spatial Web, AI Automation &amp; 0%-Fee Kotak UPI Settlement.</p>
+            <p className="muted-xs">
+              WebGPU + TSL Monograph Experience · Direct Kotak Settlement · Zero Platform Fees.
+            </p>
           </div>
           <div className="footer-actions">
-            <a className="btn btn-sm btn-ghost" href={`${whatsappBaseUrl}`} target="_blank" rel="noreferrer">
-              WhatsApp Support
+            <a className="btn btn-sm btn-ghost" href={whatsappBaseUrl} target="_blank" rel="noreferrer">
+              WhatsApp Studio
             </a>
             <button type="button" className="btn btn-sm btn-secondary" onClick={() => setToolkitOpen(true)}>
-              Open UPI QR Tool
+              Open UPI QR Generator
             </button>
           </div>
         </div>
@@ -667,10 +771,10 @@ export default function App() {
           aria-labelledby="syllabus-modal-title"
           onClick={(e) => e.target === e.currentTarget && setSyllabusCourse(null)}
         >
-          <div className="modal glass-panel">
+          <div className="modal editorial-panel">
             <div className="modal-head">
               <div>
-                <span className="pill-sm">{syllabusCourse.category} · {syllabusCourse.level}</span>
+                <span className="plate-tag">{syllabusCourse.category} · {syllabusCourse.level}</span>
                 <h2 id="syllabus-modal-title">{syllabusCourse.title}</h2>
               </div>
               <button
@@ -713,6 +817,6 @@ export default function App() {
           {toast}
         </div>
       )}
-    </>
+    </div>
   );
 }

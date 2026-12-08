@@ -3,14 +3,14 @@ import { IconArrowRight, IconCheck } from "./Icons";
 
 const GOAL_OPTIONS = [
   { value: "whatsapp-ai-bot", label: "24/7 WhatsApp AI Lead Bot + Funnel" },
-  { value: "spatial-3d-site", label: "Interactive 3D Website + Server Checkout" },
+  { value: "spatial-3d-site", label: "WebGPU 3D Storytelling Site + API" },
   { value: "high-income-skills", label: "2026 High-Income Skills Mentorship" },
   { value: "full-automation-retainer", label: "Complete Revenue & Lead Automation Stack" }
 ];
 
 const BUDGET_OPTIONS = [
-  "₹1,999 – ₹3,999 (Starter / Same-Day)",
-  "₹3,999 – ₹5,999 (Growth & 3D Engine)",
+  "₹1,999 – ₹3,999 (Same-Day Launch)",
+  "₹3,999 – ₹5,999 (Growth & WebGPU Engine)",
   "₹6,000+ (Custom Full-Stack Retainer)"
 ];
 
@@ -33,14 +33,7 @@ export default function LeadAutomationConsole({ selectedGoal, onGoalChange, onSe
       const resp = await fetch("/api/lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          business,
-          whatsapp,
-          goal: selectedGoal,
-          budget,
-          notes
-        })
+        body: JSON.stringify({ name, business, whatsapp, goal: selectedGoal, budget, notes })
       });
       const data = await resp.json();
       if (!resp.ok) {
@@ -48,7 +41,7 @@ export default function LeadAutomationConsole({ selectedGoal, onGoalChange, onSe
         return;
       }
       setResult(data);
-      onToast(`Lead ${data.leadId} captured`);
+      onToast(`Brief ${data.leadId} ready`);
     } catch {
       setFieldError("Network error submitting inquiry. Please try again.");
     } finally {
@@ -57,14 +50,20 @@ export default function LeadAutomationConsole({ selectedGoal, onGoalChange, onSe
   };
 
   return (
-    <section id="automate" className="section">
+    <section id="commission" className="chapter chapter-dark">
       <div className="container">
-        <div className="automation-console glass-panel">
+        <div className="chapter-meta-bar">
+          <span className="mono chapter-code">FINALE · AUTOMATED INTAKE</span>
+          <span className="mono chapter-line" />
+        </div>
+
+        <div className="commission-grid">
           <div className="console-copy">
-            <span className="pill">Automated Intake Engine</span>
-            <h2>Automate your funnel or book a build in 30 seconds</h2>
-            <p className="muted">
-              Submit your business goal below. Our server validates your stack requirements, selects the optimal 2026 automation playbook, and generates an instant WhatsApp kickoff brief.
+            <h2 className="chapter-title">
+              Commission your 2026 <em className="serif-italic">autonomous funnel</em>
+            </h2>
+            <p className="lead-copy">
+              Share your target below. Our server pairs your niche with the matching workflow blueprint, allocates a tracked Lead ID, and builds a 1-tap WhatsApp kickoff sheet.
             </p>
 
             {result ? (
@@ -92,24 +91,33 @@ export default function LeadAutomationConsole({ selectedGoal, onGoalChange, onSe
                 )}
                 <div className="console-result-actions">
                   <a className="btn btn-primary" href={result.whatsappUrl} target="_blank" rel="noreferrer">
-                    Open Pre-Filled Brief on WhatsApp
+                    Open Brief on WhatsApp
                     <IconArrowRight size={15} />
                   </a>
                   <button type="button" className="btn btn-ghost" onClick={() => setResult(null)}>
-                    Send Another Brief
+                    New Brief
                   </button>
                 </div>
               </div>
             ) : (
-              <ul className="feature-list">
-                <li><span className="check-icon"><IconCheck /></span><span>Instant server-side scope routing &amp; zero manual back-and-forth</span></li>
-                <li><span className="check-icon"><IconCheck /></span><span>Optional CRM/Webhook forwarding when `LEAD_WEBHOOK_URL` is configured</span></li>
-                <li><span className="check-icon"><IconCheck /></span><span>50% advance UPI settlement directly to verified Kotak VPA</span></li>
-              </ul>
+              <div className="editorial-plate">
+                <img
+                  src="/images/chapter-settlement.jpg"
+                  alt="Emerald crystal monolith and brushed titanium card resting on dark stone"
+                  width="1280"
+                  height="720"
+                  loading="lazy"
+                  className="plate-image"
+                />
+                <div className="plate-caption">
+                  <span className="mono">SETTLEMENT PLATE 04</span>
+                  <span>Direct Kotak VPA Settlement · 0% Third-Party Fee</span>
+                </div>
+              </div>
             )}
           </div>
 
-          <form className="console-form" onSubmit={handleSubmit} noValidate>
+          <form className="editorial-panel console-form" onSubmit={handleSubmit} noValidate>
             <div className="split-2">
               <label className="field" htmlFor="lead-name">
                 <span>Your Name</span>
@@ -154,7 +162,7 @@ export default function LeadAutomationConsole({ selectedGoal, onGoalChange, onSe
                   className="input"
                   value={business}
                   onChange={(e) => setBusiness(e.target.value)}
-                  placeholder="e.g. AI Agency / Fitness Studio…"
+                  placeholder="e.g. AI Agency / Studio…"
                 />
               </label>
 
@@ -199,7 +207,7 @@ export default function LeadAutomationConsole({ selectedGoal, onGoalChange, onSe
                 className="input"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="e.g. Instagram link or target monthly leads…"
+                placeholder="e.g. Instagram link or target leads…"
               />
             </label>
 

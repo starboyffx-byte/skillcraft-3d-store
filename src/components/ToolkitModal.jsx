@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { generateQrSvg } from "../utils/qr.js";
-import { IconClose } from "./Icons.jsx";
+import { generateQrSvg } from "../utils/qr";
+import { IconClose } from "./Icons";
 
 export default function ToolkitModal({ open, onClose, onToast }) {
   const [biz, setBiz] = useState("SkillCraft Studio");
   const [vpa, setVpa] = useState("8789221890@kotakbank");
   const [client, setClient] = useState("Sample Client");
-  const [service, setService] = useState("2026 Spatial 3D Website + AI Bot");
+  const [service, setService] = useState("2026 WebGPU 3D Website + AI Bot");
   const [total, setTotal] = useState(3999);
   const [advancePct, setAdvancePct] = useState(50);
   const [waNumber, setWaNumber] = useState("918789221890");
@@ -20,14 +20,18 @@ export default function ToolkitModal({ open, onClose, onToast }) {
       pn: biz.trim() || "Vicky Kumar Das",
       am: now.toFixed(2),
       cu: "INR",
-      tn: service.slice(0, 50)
+      tn: `${service.slice(0, 30)} Adv`
     });
     const uri = `upi://pay?${params.toString()}`;
-    const svg = generateQrSvg(uri, 168);
-    const cleanWa = waNumber.replace(/\D/g, "");
-    const msg = `Hi ${client}! Quote from ${biz}:\nService: ${service}\nTotal: ₹${safeTotal}\n${advancePct}% Advance: ₹${now}\nUPI ID: ${vpa}`;
-    const href = `${cleanWa ? `https://wa.me/${cleanWa}` : "https://wa.me/"}?text=${encodeURIComponent(msg)}`;
-    return { nowAmount: now, remAmount: rem, upiUri: uri, qrSvg: svg, waHref: href };
+    const msg = `Hi ${client}, quote from ${biz}:\nService: ${service}\nTotal: ₹${safeTotal}\nAdvance (${advancePct}%): ₹${now}\nBalance after preview: ₹${rem}\nPay via UPI: ${vpa}`;
+    const cleanWa = waNumber.replace(/\D/g, "") || "918789221890";
+    return {
+      nowAmount: now,
+      remAmount: rem,
+      upiUri: uri,
+      qrSvg: generateQrSvg(uri, 168),
+      waHref: `https://wa.me/${cleanWa}?text=${encodeURIComponent(msg)}`
+    };
   }, [biz, vpa, client, service, total, advancePct, waNumber]);
 
   useEffect(() => {
@@ -46,7 +50,7 @@ export default function ToolkitModal({ open, onClose, onToast }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "upi-quote-qr.svg";
+    a.download = `upi-qr-${nowAmount}.svg`;
     a.click();
     URL.revokeObjectURL(url);
     onToast("QR SVG downloaded");
@@ -60,10 +64,10 @@ export default function ToolkitModal({ open, onClose, onToast }) {
       aria-labelledby="toolkit-modal-title"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="modal modal-wide glass-panel">
+      <div className="modal modal-wide editorial-panel">
         <div className="modal-head">
           <div>
-            <span className="pill-sm">Free Micro-SaaS Utility</span>
+            <span className="plate-tag">Free Utility</span>
             <h2 id="toolkit-modal-title">UPI QR &amp; 50% Quote Generator</h2>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close toolkit dialog">
@@ -73,39 +77,39 @@ export default function ToolkitModal({ open, onClose, onToast }) {
 
         <div className="toolkit-grid">
           <div className="field-stack">
-            <label className="field">
+            <label className="field" htmlFor="tk-brand">
               <span>Your Brand</span>
-              <input className="input" value={biz} onChange={(e) => setBiz(e.target.value)} />
+              <input id="tk-brand" className="input" value={biz} onChange={(e) => setBiz(e.target.value)} />
             </label>
-            <label className="field">
+            <label className="field" htmlFor="tk-vpa">
               <span>Receiving UPI VPA</span>
-              <input className="input mono" value={vpa} onChange={(e) => setVpa(e.target.value)} />
+              <input id="tk-vpa" className="input mono" spellCheck={false} value={vpa} onChange={(e) => setVpa(e.target.value)} />
             </label>
-            <label className="field">
+            <label className="field" htmlFor="tk-client">
               <span>Client Name</span>
-              <input className="input" value={client} onChange={(e) => setClient(e.target.value)} />
+              <input id="tk-client" className="input" value={client} onChange={(e) => setClient(e.target.value)} />
             </label>
-            <label className="field">
+            <label className="field" htmlFor="tk-offer">
               <span>Service / Offer</span>
-              <input className="input" value={service} onChange={(e) => setService(e.target.value)} />
+              <input id="tk-offer" className="input" value={service} onChange={(e) => setService(e.target.value)} />
             </label>
             <div className="split-2">
-              <label className="field">
+              <label className="field" htmlFor="tk-total">
                 <span>Total (₹)</span>
-                <input className="input" type="number" min="1" value={total} onChange={(e) => setTotal(e.target.value)} />
+                <input id="tk-total" className="input tabular-nums" type="number" min="1" value={total} onChange={(e) => setTotal(e.target.value)} />
               </label>
-              <label className="field">
+              <label className="field" htmlFor="tk-adv">
                 <span>Advance %</span>
-                <select className="input" value={advancePct} onChange={(e) => setAdvancePct(Number(e.target.value))}>
+                <select id="tk-adv" className="input tabular-nums" value={advancePct} onChange={(e) => setAdvancePct(Number(e.target.value))}>
                   <option value={50}>50%</option>
                   <option value={100}>100%</option>
                   <option value={25}>25%</option>
                 </select>
               </label>
             </div>
-            <label className="field">
+            <label className="field" htmlFor="tk-wa">
               <span>WhatsApp (91 + 10 digits)</span>
-              <input className="input mono" value={waNumber} onChange={(e) => setWaNumber(e.target.value)} />
+              <input id="tk-wa" className="input mono" value={waNumber} onChange={(e) => setWaNumber(e.target.value)} />
             </label>
           </div>
 
@@ -116,33 +120,32 @@ export default function ToolkitModal({ open, onClose, onToast }) {
                   <strong>{biz}</strong>
                   <div className="muted-dark">For: {client}</div>
                 </div>
-                <span className="tag-green">UPI QUOTE</span>
+                <span className="tag-green">Advance QR</span>
               </div>
               <div className="invoice-line">
-                <span>Service</span>
-                <strong>{service}</strong>
+                <span>{service}</span>
+                <strong className="tabular-nums">₹{Number(total || 0).toLocaleString("en-IN")}</strong>
               </div>
               <div className="invoice-line">
                 <span>Pay Now ({advancePct}%)</span>
-                <strong style={{ color: "#059669" }}>₹{nowAmount.toLocaleString("en-IN")}</strong>
+                <strong className="tabular-nums">₹{nowAmount.toLocaleString("en-IN")}</strong>
               </div>
               <div className="invoice-line">
-                <span>Balance</span>
-                <strong>₹{remAmount.toLocaleString("en-IN")}</strong>
+                <span>Balance After Approval</span>
+                <strong className="tabular-nums">₹{remAmount.toLocaleString("en-IN")}</strong>
               </div>
               <div className="invoice-qr" dangerouslySetInnerHTML={{ __html: qrSvg }} />
-              <div className="mono" style={{ fontSize: "0.78rem", color: "#0f172a" }}>{vpa}</div>
+              <div className="muted-dark mono">{vpa}</div>
             </div>
-
-            <div className="modal-actions" style={{ marginTop: "12px" }}>
-              <button type="button" className="btn btn-primary btn-full" onClick={downloadSvg}>
+            <div className="modal-actions syllabus-cta">
+              <button type="button" className="btn btn-secondary" onClick={downloadSvg}>
                 Download QR SVG
               </button>
-              <a className="btn btn-secondary btn-full" href={waHref} target="_blank" rel="noopener noreferrer">
+              <a className="btn btn-primary" href={waHref} target="_blank" rel="noreferrer">
                 Send Quote on WhatsApp
               </a>
-              <a className="btn btn-ghost btn-full" href={upiUri}>
-                Test UPI Link
+              <a className="btn btn-ghost" href={upiUri}>
+                Test UPI Deep Link
               </a>
             </div>
           </div>

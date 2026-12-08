@@ -90,7 +90,7 @@ export default function CheckoutModal({ itemId, onClose, onToast }) {
         return;
       }
       setReceipt(data);
-      onToast(`Receipt ${data.receiptId} generated`);
+      onToast(`Receipt ${data.receiptId} verified`);
     } catch {
       setVerifyError("Network error while verifying UTR. Please retry.");
     } finally {
@@ -106,10 +106,10 @@ export default function CheckoutModal({ itemId, onClose, onToast }) {
       aria-labelledby="checkout-modal-title"
       onClick={onClose}
     >
-      <div className="modal glass-panel" onClick={(e) => e.stopPropagation()}>
+      <div className="modal editorial-panel" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <div>
-            <span className="pill-sm">Direct Settlement · 0% Gateway Cut</span>
+            <span className="plate-tag">Direct Settlement · 0% Gateway Cut</span>
             <h2 id="checkout-modal-title">Kotak UPI Instant Checkout</h2>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Close checkout dialog">
