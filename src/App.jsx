@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CATALOG } from "../shared/catalog.js";
-const HeroCanvas = lazy(() => import("./components/HeroCanvas.jsx"));
+import HeroCanvas from "./components/HeroCanvas.jsx";
 import CheckoutModal from "./components/CheckoutModal.jsx";
 import ToolkitModal from "./components/ToolkitModal.jsx";
 import LeadAutomationConsole from "./components/LeadAutomationConsole.jsx";
@@ -139,9 +139,7 @@ export default function App() {
 
       <main id="main-content">
         <section id="top" className="hero-3d">
-          <Suspense fallback={<div className="hero-fallback-orb" aria-hidden="true" />}>
-            <HeroCanvas activePillar={activePillar} paused={pause3D} />
-          </Suspense>
+          <HeroCanvas activePillar={activePillar} paused={pause3D} />
 
           <div className="container hero-overlay">
             <div className="hero-grid">

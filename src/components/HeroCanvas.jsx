@@ -132,13 +132,12 @@ function SpatialEngine({ activePillar = "agents", paused = false, reducedMotion 
 
         <mesh ref={innerRef} scale={0.56}>
           <icosahedronGeometry args={[1, 1]} />
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             color="#e2e8f0"
-            roughness={0.08}
-            metalness={0.2}
-            transmission={0.65}
-            thickness={0.6}
-            ior={1.45}
+            emissive="#38bdf8"
+            emissiveIntensity={0.85}
+            roughness={0.18}
+            metalness={0.75}
             wireframe
           />
         </mesh>
