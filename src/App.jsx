@@ -55,6 +55,34 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const buyId = params.get("buy");
+    const goalParam = params.get("goal");
+    const patternParam = params.get("pattern");
+    const toolParam = params.get("tool");
+    const src = params.get("src");
+
+    if (patternParam && CATALOG.growthPatterns.some((p) => p.id === patternParam)) {
+      setActivePatternId(patternParam);
+    }
+    if (goalParam) {
+      setSelectedGoal(goalParam);
+      setTimeout(() => {
+        document.getElementById("commission")?.scrollIntoView({ behavior: "smooth" });
+      }, 350);
+    }
+    if (buyId) {
+      setCheckoutItemId(buyId);
+    } else if (toolParam === "qr") {
+      setToolkitOpen(true);
+    }
+    if (src === "ig") {
+      setToast("Instagram VIP Funnel Unlocked · Direct 0% UPI Ready");
+    }
+  }, []);
+
+  useEffect(() => {
     if (!toast) return undefined;
     const t = setTimeout(() => setToast(""), 2600);
     return () => clearTimeout(t);
