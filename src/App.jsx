@@ -1,241 +1,483 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { CATALOG } from "../shared/catalog.js";
-import HeroCanvas from "./components/HeroCanvas.jsx";
+const HeroCanvas = lazy(() => import("./components/HeroCanvas.jsx"));
 import CheckoutModal from "./components/CheckoutModal.jsx";
 import ToolkitModal from "./components/ToolkitModal.jsx";
+import LeadAutomationConsole from "./components/LeadAutomationConsole.jsx";
+import LivePreviewModal from "./components/LivePreviewModal.jsx";
+import { IconArrowRight, IconBolt, IconCheck, IconClose, IconQr, IconSpark } from "./components/Icons.jsx";
 
-function formatInr(val) {
-  return `₹${Number(val || 0).toLocaleString("en-IN")}`;
-}
+const HERO_PILLARS = [
+  {
+    id: "agents",
+    label: "Agentic AI Funnels",
+    caption: "24/7 WhatsApp + CRM qualification bots capture leads in under 15s."
+  },
+  {
+    id: "funnel",
+    label: "Spatial 3D UX",
+    caption: "Interactive React + Three.js showcases build trust before the scroll ends."
+  },
+  {
+    id: "settlement",
+    label: "0%-Fee Kotak UPI",
+    caption: "Server-signed UPI orders + instant UTR verification settle straight to bank."
+  }
+];
 
 export default function App() {
-  const [catalog, setCatalog] = useState(CATALOG);
+  const [brand, setBrand] = useState(CATALOG.brand);
+  const [activePillar, setActivePillar] = useState("agents");
+  const [pause3D, setPause3D] = useState(false);
+  const [activePatternId, setActivePatternId] = useState(CATALOG.growthPatterns[0].id);
+  const [category, setCategory] = useState("All");
+  const [search, setSearch] = useState("");
   const [activeNicheId, setActiveNicheId] = useState(CATALOG.niches[0].id);
-  const [courseCategory, setCourseCategory] = useState("All");
-  const [courseSearch, setCourseSearch] = useState("");
+  const [previewNiche, setPreviewNiche] = useState(null);
+  const [selectedGoal, setSelectedGoal] = useState("whatsapp-ai-bot");
+  const [clientsPerMo, setClientsPerMo] = useState(5);
+  const [pkgPrice, setPkgPrice] = useState(3999);
+  const [courseSales, setCourseSales] = useState(12);
   const [checkoutItemId, setCheckoutItemId] = useState(null);
   const [syllabusCourse, setSyllabusCourse] = useState(null);
   const [toolkitOpen, setToolkitOpen] = useState(false);
   const [toast, setToast] = useState("");
-  const [clients, setClients] = useState(3);
-  const [ticket, setTicket] = useState(3999);
-  const [enrollments, setEnrollments] = useState(4);
-  const [courseAvg, setCourseAvg] = useState(899);
 
   useEffect(() => {
     fetch("/api/catalog")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (data?.courses?.length) setCatalog(data);
+        if (data?.brand) setBrand(data.brand);
       })
       .catch(() => {});
   }, []);
 
-  const showToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(""), 2400);
-  };
+  useEffect(() => {
+    if (!toast) return undefined;
+    const t = setTimeout(() => setToast(""), 2600);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   const categories = useMemo(
-    () => ["All", ...new Set(catalog.courses.map((c) => c.category))],
-    [catalog.courses]
+    () => ["All", ...new Set(CATALOG.courses.map((c) => c.category))],
+    []
   );
 
   const filteredCourses = useMemo(() => {
-    const q = courseSearch.trim().toLowerCase();
-    return catalog.courses.filter((c) => {
-      const catOk = courseCategory === "All" || c.category === courseCategory;
-      const qOk =
+    const q = search.trim().toLowerCase();
+    return CATALOG.courses.filter((c) => {
+      const catOk = category === "All" || c.category === category;
+      const textOk =
         !q ||
         c.title.toLowerCase().includes(q) ||
         c.summary.toLowerCase().includes(q) ||
         c.category.toLowerCase().includes(q);
-      return catOk && qOk;
+      return catOk && textOk;
     });
-  }, [catalog.courses, courseCategory, courseSearch]);
+  }, [category, search]);
 
-  const activeNiche = useMemo(
-    () => catalog.niches.find((n) => n.id === activeNicheId) || catalog.niches[0],
-    [catalog.niches, activeNicheId]
+  const activePattern = useMemo(
+    () => CATALOG.growthPatterns.find((p) => p.id === activePatternId) || CATALOG.growthPatterns[0],
+    [activePatternId]
   );
 
-  const projectedRevenue = clients * ticket + enrollments * courseAvg;
+  const activeNiche = useMemo(
+    () => CATALOG.niches.find((n) => n.id === activeNicheId) || CATALOG.niches[0],
+    [activeNicheId]
+  );
+
+  const activePillarMeta = useMemo(
+    () => HERO_PILLARS.find((p) => p.id === activePillar) || HERO_PILLARS[0],
+    [activePillar]
+  );
+
+  const projectedMonthly = useMemo(() => {
+    const safeClients = Math.max(0, Number(clientsPerMo) || 0);
+    const safeCourseSales = Math.max(0, Number(courseSales) || 0);
+    return safeClients * Number(pkgPrice) + safeCourseSales * 399;
+  }, [clientsPerMo, pkgPrice, courseSales]);
+
+  const whatsappBaseUrl = `https://wa.me/${brand.whatsappNumber}`;
+
+  const jumpToAutomation = (goalValue) => {
+    setSelectedGoal(goalValue);
+    document.getElementById("automate")?.scrollIntoView({ behavior: "smooth" });
+  };
 
   return (
-    <div className="app-shell">
+    <>
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+
       <header className="topbar">
         <div className="container topbar-inner">
           <a href="#top" className="brand">
-            <span className="brand-mark">SC</span>
-            <span>{catalog.brand.name}</span>
+            <span className="brand-mark" aria-hidden="true">SC</span>
+            <span>{brand.name}</span>
           </a>
-          <nav className="nav-links" aria-label="Main navigation">
-            <a href="#courses">2026 Skills</a>
-            <a href="#bento">Stack</a>
+
+          <nav className="nav-links" aria-label="Primary navigation">
+            <a href="#growth-engine">Growth Engine</a>
             <a href="#demos">Live Demos</a>
-            <a href="#packs">Digital Packs</a>
-            <a href="#packages">Agency</a>
+            <a href="#courses">2026 Skills</a>
+            <a href="#packs">Vaults</a>
+            <a href="#automate">Automate</a>
           </nav>
+
           <div className="nav-actions">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setToolkitOpen(true)}>
-              Free QR Tool
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setToolkitOpen(true)}>
+              <IconQr size={15} />
+              <span>UPI QR Tool</span>
             </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setCheckoutItemId("all-access-2026-bundle")}>
-              All-Access Pass
-            </button>
+            <a className="btn btn-sm btn-primary" href="#automate">
+              Book Setup
+            </a>
           </div>
         </div>
       </header>
 
-      <main id="top">
-        {/* Spatial 3D WebGL Hero */}
-        <section className="hero-3d">
-          <HeroCanvas />
+      <main id="main-content">
+        <section id="top" className="hero-3d">
+          <Suspense fallback={<div className="hero-fallback-orb" aria-hidden="true" />}>
+            <HeroCanvas activePillar={activePillar} paused={pause3D} />
+          </Suspense>
+
           <div className="container hero-overlay">
-            <div className="hero-copy">
-              <span className="pill">
-                <span className="dot-live" /> 2026 Spatial Web + GitHub &amp; YouTube High-Income Stack
-              </span>
-              <h1 className="kinetic-title">
-                Build <span className="gradient-text">AI Agents, 3D Web</span> &amp; High-Income Digital Systems.
-              </h1>
-              <p className="hero-sub">
-                Master the highest-paying 2026 skills — MCP Servers, n8n Workflow Automation, React Three Fiber, Retention Video &amp; Performance Ads. Instant enrollment with <strong>0% fee direct Kotak UPI settlement</strong>.
-              </p>
-              <div className="hero-cta">
-                <a href="#courses" className="btn btn-primary">
-                  Explore 2026 Skill Courses (₹499+)
-                </a>
-                <button type="button" className="btn btn-secondary" onClick={() => setCheckoutItemId("all-access-2026-bundle")}>
-                  Unlock All-Access Bundle (₹2,499)
-                </button>
-                <button type="button" className="btn btn-ghost" onClick={() => setToolkitOpen(true)}>
-                  Open Free UPI QR Toolkit
-                </button>
+            <div className="hero-grid">
+              <div className="hero-copy">
+                <div className="pill">
+                  <span className="dot-live" aria-hidden="true" />
+                  <span>Direct Kotak Settlement · Verified Spatial Engine</span>
+                </div>
+
+                <h1 className="kinetic-title">
+                  One automated 3D system for leads, high-income skills, and direct UPI revenue.
+                </h1>
+
+                <p className="hero-sub">
+                  Built on 2026 growth patterns: capture warm buyers in under 15 seconds, demonstrate live agency templates, sell high-income skill tracks, and settle directly into your Kotak bank account with zero gateway fees.
+                </p>
+
+                <div className="hero-cta">
+                  <a className="btn btn-primary" href="#automate">
+                    <span>Launch Automated Inquiry</span>
+                    <IconArrowRight size={16} />
+                  </a>
+                  <a className="btn btn-secondary" href="#courses">
+                    <span>Explore 9 High-Income Skills</span>
+                  </a>
+                  <button type="button" className="btn btn-ghost" onClick={() => setToolkitOpen(true)}>
+                    <IconQr size={15} />
+                    <span>Free Quote + QR Tool</span>
+                  </button>
+                </div>
+
+                <div className="hero-metrics">
+                  <div className="metric-item">
+                    <strong className="tabular-nums">0%</strong>
+                    <span className="muted-xs">Gateway Commission</span>
+                  </div>
+                  <div className="metric-item">
+                    <strong className="tabular-nums">9 Tracks</strong>
+                    <span className="muted-xs">2026 Career Skills</span>
+                  </div>
+                  <div className="metric-item">
+                    <strong className="tabular-nums">&lt; 15s</strong>
+                    <span className="muted-xs">WhatsApp Lead Routing</span>
+                  </div>
+                </div>
               </div>
+
+              <aside className="hero-control-dock glass-panel" aria-label="3D spatial system telemetry">
+                <div className="dock-header">
+                  <span className="muted-xs mono">SPATIAL_CORE_R3F</span>
+                  <button
+                    type="button"
+                    className="btn btn-xs btn-ghost"
+                    onClick={() => setPause3D((prev) => !prev)}
+                  >
+                    {pause3D ? "Resume 3D" : "Pause 3D"}
+                  </button>
+                </div>
+
+                <div className="pillar-tabs" role="tablist" aria-label="System pillars">
+                  {HERO_PILLARS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={activePillar === p.id}
+                      className={`pillar-btn ${activePillar === p.id ? "active" : ""}`}
+                      onClick={() => setActivePillar(p.id)}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+
+                <p className="muted-sm">{activePillarMeta.caption}</p>
+
+                <div className="dock-actions">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary btn-full"
+                    onClick={() => setCheckoutItemId("pkg-spatial-3d")}
+                  >
+                    Reserve 3D Storefront Build (₹2,999 Adv)
+                  </button>
+                </div>
+              </aside>
             </div>
           </div>
         </section>
 
-        {/* Asymmetric Glassmorphism 2.0 Bento Grid */}
-        <section id="bento" className="section">
+        <section id="growth-engine" className="section">
           <div className="container">
             <div className="section-head">
-              <div>
-                <span className="eyebrow">2026 Market Shift</span>
-                <h2>Why This Stack Prints Value in 2026</h2>
-              </div>
+              <span className="eyebrow">2026 Business Pattern Recognition</span>
+              <h2>Pick your stage to inspect the automated growth loop</h2>
+              <p className="muted">
+                Modern buyers expect interactive proof, instant WhatsApp responses, and one-tap UPI checkout instead of slow static brochures.
+              </p>
             </div>
-            <div className="bento-grid">
-              <div className="bento-card bento-wide glass-panel">
-                <span className="chip">Top GitHub 2026 Trend</span>
-                <h3>MCP + Agentic Workflows</h3>
-                <p className="muted">
-                  Businesses no longer pay for basic prompts. Model Context Protocol (MCP) + n8n + FastAPI agents connect AI directly to CRMs, WhatsApp, and payment hooks.
-                </p>
+
+            <div className="tabs" role="tablist" aria-label="Business growth stage selector">
+              {CATALOG.growthPatterns.map((pattern) => (
+                <button
+                  key={pattern.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activePattern.id === pattern.id}
+                  className={`tab-btn ${activePattern.id === pattern.id ? "active" : ""}`}
+                  onClick={() => setActivePatternId(pattern.id)}
+                >
+                  {pattern.stage}
+                </button>
+              ))}
+            </div>
+
+            <div className="pattern-stage glass-panel">
+              <div className="pattern-col">
+                <div className="pattern-label">
+                  <IconBolt size={15} />
+                  <span>Observed Signal &amp; Bottleneck</span>
+                </div>
+                <h3>{activePattern.stage}</h3>
+                <p className="muted-sm"><strong>Buyer signal:</strong> {activePattern.signal}</p>
+                <p className="muted-sm"><strong>Revenue leak:</strong> {activePattern.bottleneck}</p>
               </div>
-              <div className="bento-card glass-panel">
-                <span className="chip">Spatial UX</span>
-                <h3>React Three Fiber</h3>
-                <p className="muted">WebGL 3D depth + Glassmorphism 2.0 commands 3×–5× higher client retainers.</p>
-              </div>
-              <div className="bento-card glass-panel">
-                <span className="chip">Direct Settlement</span>
-                <h3>0% Gateway Cut</h3>
-                <p className="muted">Server-verified checkout API routes every rupee straight to Kotak UPI.</p>
-              </div>
-              <div className="bento-card bento-wide glass-panel">
-                <span className="chip">Creator Economy</span>
-                <h3>Retention Editing + Performance Ads</h3>
-                <p className="muted">
-                  Combine 3-second hook video editing with Meta Advantage+ &amp; Google PMax funnels to run profitable D2C and creator growth retainers.
-                </p>
+
+              <div className="pattern-col">
+                <div className="pattern-label">
+                  <IconSpark size={15} />
+                  <span>Automated 2026 Architecture</span>
+                </div>
+                <p className="pattern-flow">{activePattern.automationLoop}</p>
+                <div className="pattern-kpis">
+                  <div>
+                    <span className="muted-xs">Impact</span>
+                    <strong className="tabular-nums">{activePattern.liftMetric}</strong>
+                  </div>
+                  <div>
+                    <span className="muted-xs">Benchmark</span>
+                    <strong className="tabular-nums">{activePattern.benchmark}</strong>
+                  </div>
+                </div>
+                <div className="pattern-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => jumpToAutomation(activePattern.recommendedGoal)}
+                  >
+                    Route to Automated Setup
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setCheckoutItemId(activePattern.recommendedItemId)}
+                  >
+                    Unlock Recommended Stack
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* High-Income Courses Grid */}
+        <section id="demos" className="section">
+          <div className="container">
+            <div className="section-head">
+              <span className="eyebrow">Embedded Niche Prototypes</span>
+              <h2>Interactive high-converting templates inside this single site</h2>
+              <p className="muted">
+                Inspect AI agencies, fitness studios, and creator cohorts live, or open the interactive mobile prototype drawer before ordering.
+              </p>
+            </div>
+
+            <div className="tabs" role="tablist" aria-label="Interactive template niches">
+              {CATALOG.niches.map((niche) => (
+                <button
+                  key={niche.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={niche.id === activeNiche.id}
+                  className={`tab-btn ${niche.id === activeNiche.id ? "active" : ""}`}
+                  onClick={() => setActiveNicheId(niche.id)}
+                >
+                  {niche.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="demo-shell glass-panel">
+              <div>
+                <span className="pill-sm">{activeNiche.badge}</span>
+                <h3>{activeNiche.demoTitle}</h3>
+                <p className="muted-sm">{activeNiche.demoSubtitle}</p>
+                <ul className="feature-list">
+                  {activeNiche.highlights.map((item) => (
+                    <li key={item}>
+                      <span className="check-icon"><IconCheck /></span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="demo-action-row">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => setPreviewNiche(activeNiche)}
+                  >
+                    Open Interactive Prototype
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setCheckoutItemId("pkg-same-day")}
+                  >
+                    Launch in 6 Hours (₹999 Adv)
+                  </button>
+                </div>
+              </div>
+
+              <div className="demo-services">
+                {activeNiche.services.map((srv) => (
+                  <div className="demo-service-row" key={srv.name}>
+                    <div>
+                      <strong>{srv.name}</strong>
+                      <small>{srv.time}</small>
+                    </div>
+                    <strong className="mono tabular-nums">{srv.price}</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section id="courses" className="section">
           <div className="container">
             <div className="section-head">
-              <div>
-                <span className="eyebrow">Instant Access • Direct UPI</span>
-                <h2>2026 High-Income Skill Courses</h2>
-                <p className="muted">Researched from top 2026 GitHub repositories &amp; YouTube creator roadmaps.</p>
-              </div>
+              <span className="eyebrow">2026 High-Income Skills Academy</span>
+              <h2>9 job-ready AI, automation &amp; engineering tracks</h2>
+              <p className="muted">
+                Practical curriculum curated for Indian founders and freelancers—enroll once via direct Kotak UPI and receive access immediately.
+              </p>
             </div>
 
             <div className="filter-bar">
-              <div className="tabs">
+              <div className="tabs" role="tablist" aria-label="Filter courses by category">
                 {categories.map((cat) => (
                   <button
                     key={cat}
                     type="button"
-                    className={`tab-btn ${courseCategory === cat ? "active" : ""}`}
-                    onClick={() => setCourseCategory(cat)}
+                    role="tab"
+                    aria-selected={category === cat}
+                    className={`tab-btn ${category === cat ? "active" : ""}`}
+                    onClick={() => setCategory(cat)}
                   >
                     {cat}
                   </button>
                 ))}
               </div>
-              <input
-                type="search"
-                className="input search-input"
-                placeholder="Search MCP, n8n, Three.js, Ads, Video..."
-                value={courseSearch}
-                onChange={(e) => setCourseSearch(e.target.value)}
-              />
+              <label className="search-label" htmlFor="course-search">
+                <span className="sr-only">Search courses</span>
+                <input
+                  id="course-search"
+                  name="courseSearch"
+                  type="search"
+                  className="input search-input"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search MCP, n8n, Three.js, Ads…"
+                />
+              </label>
             </div>
 
-            <div className="grid-3">
-              {filteredCourses.map((course) => (
-                <article key={course.id} className={`card glass-panel ${course.id === "all-access-2026-bundle" ? "featured-card" : ""}`}>
-                  <div>
-                    <div className="card-top">
-                      <span className="chip">{course.category}</span>
-                      <span className="badge-green">{course.badge}</span>
+            {filteredCourses.length === 0 ? (
+              <div className="empty-state glass-panel">
+                <p className="muted">No skill track matches “{search}”. Reset filters to view all 9 tracks.</p>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-secondary"
+                  onClick={() => {
+                    setCategory("All");
+                    setSearch("");
+                  }}
+                >
+                  Show All Courses
+                </button>
+              </div>
+            ) : (
+              <div className="grid-3">
+                {filteredCourses.map((course) => (
+                  <article className="card glass-panel" key={course.id}>
+                    <div>
+                      <div className="card-top">
+                        <span className="chip">{course.category}</span>
+                        <span className="badge-green">{course.level}</span>
+                      </div>
+                      <h3>{course.title}</h3>
+                      <p className="muted-sm">{course.summary}</p>
+                      <div className="meta-row tabular-nums">
+                        <span>{course.duration}</span>
+                        <span>·</span>
+                        <span>{course.badge}</span>
+                      </div>
                     </div>
-                    <h3>{course.title}</h3>
-                    <div className="meta-row">
-                      <span>{course.level}</span>
-                      <span>•</span>
-                      <span>{course.duration}</span>
+
+                    <div>
+                      <div className="price-row tabular-nums">
+                        <span className="price-main">₹{course.price}</span>
+                        <span className="price-strike">₹{course.originalPrice}</span>
+                      </div>
+                      <div className="card-actions">
+                        <button type="button" className="btn btn-ghost" onClick={() => setSyllabusCourse(course)}>
+                          Syllabus
+                        </button>
+                        <button type="button" className="btn btn-primary" onClick={() => setCheckoutItemId(course.id)}>
+                          Buy UPI
+                        </button>
+                      </div>
                     </div>
-                    <p className="muted-sm">{course.summary}</p>
-                  </div>
-                  <div>
-                    <div className="price-row">
-                      <span className="price-main">{formatInr(course.price)}</span>
-                      <span className="price-strike">{formatInr(course.originalPrice)}</span>
-                    </div>
-                    <div className="card-actions">
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSyllabusCourse(course)}>
-                        Syllabus
-                      </button>
-                      <button type="button" className="btn btn-primary btn-sm" onClick={() => setCheckoutItemId(course.id)}>
-                        Enroll Now
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
-        {/* Digital Packs */}
         <section id="packs" className="section">
           <div className="container">
             <div className="section-head">
-              <div>
-                <span className="eyebrow">Ready-to-Deploy Assets</span>
-                <h2>Instant Digital Packs &amp; Templates</h2>
-              </div>
+              <span className="eyebrow">Instant Digital Vaults</span>
+              <h2>Deploy faster with templates, closing scripts &amp; Python CLI</h2>
             </div>
+
             <div className="grid-3">
-              {catalog.digitalPacks.map((pack) => (
-                <article key={pack.id} className="card glass-panel">
+              {CATALOG.digitalPacks.map((pack) => (
+                <article className="card glass-panel" key={pack.id}>
                   <div>
                     <div className="card-top">
                       <span className="chip">{pack.category}</span>
@@ -244,21 +486,22 @@ export default function App() {
                     <h3>{pack.name}</h3>
                     <p className="muted-sm">{pack.summary}</p>
                     <ul className="feature-list">
-                      {pack.includes.map((inc) => (
-                        <li key={inc}>
-                          <span className="check-dot">✓</span>
-                          <span>{inc}</span>
+                      {pack.includes.map((line) => (
+                        <li key={line}>
+                          <span className="check-icon"><IconCheck /></span>
+                          <span>{line}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
+
                   <div>
-                    <div className="price-row">
-                      <span className="price-main">{formatInr(pack.price)}</span>
-                      <span className="price-strike">{formatInr(pack.originalPrice)}</span>
+                    <div className="price-row tabular-nums">
+                      <span className="price-main">₹{pack.price}</span>
+                      <span className="price-strike">₹{pack.originalPrice}</span>
                     </div>
                     <button type="button" className="btn btn-primary btn-full" onClick={() => setCheckoutItemId(pack.id)}>
-                      Buy Instant Pack • {formatInr(pack.price)}
+                      Unlock Pack via Direct UPI
                     </button>
                   </div>
                 </article>
@@ -267,101 +510,42 @@ export default function App() {
           </div>
         </section>
 
-        {/* Interactive Niche Live Demos */}
-        <section id="demos" className="section">
-          <div className="container">
-            <div className="section-head">
-              <div>
-                <span className="eyebrow">Interactive Preview</span>
-                <h2>Niche Funnel &amp; Agency Demos</h2>
-              </div>
-            </div>
-            <div className="tabs">
-              {catalog.niches.map((niche) => (
-                <button
-                  key={niche.id}
-                  type="button"
-                  className={`tab-btn ${activeNicheId === niche.id ? "active" : ""}`}
-                  onClick={() => setActiveNicheId(niche.id)}
-                >
-                  {niche.label}
-                </button>
-              ))}
-            </div>
-            <div className="demo-shell glass-panel">
-              <div className="demo-preview-box">
-                <span className="chip">{activeNiche.badge}</span>
-                <h3>{activeNiche.demoTitle}</h3>
-                <p className="muted-sm">{activeNiche.demoSubtitle}</p>
-                <div className="demo-services">
-                  {activeNiche.services.map((s) => (
-                    <div key={s.name} className="demo-service-row">
-                      <div>
-                        <strong>{s.name}</strong>
-                        <small>{s.time}</small>
-                      </div>
-                      <span className="badge-green">{s.price}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="demo-info-box">
-                <h3>Ready to Sell to Clients Today</h3>
-                <p className="muted-sm">
-                  Use these interactive previews in WhatsApp outreach to close 50% advance client retainers fast.
-                </p>
-                <ul className="feature-list">
-                  {activeNiche.highlights.map((h) => (
-                    <li key={h}>
-                      <span className="check-dot">✓</span>
-                      <span>{h}</span>
-                    </li>
-                  ))}
-                </ul>
-                <button type="button" className="btn btn-primary btn-full" onClick={() => setCheckoutItemId("pkg-growth-engine")}>
-                  Order Custom Funnel Setup (50% Adv)
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Service Packages & Income Planner */}
         <section id="packages" className="section">
           <div className="container">
             <div className="section-head">
-              <div>
-                <span className="eyebrow">Done-For-You Builds</span>
-                <h2>3D Websites &amp; AI Funnel Packages</h2>
-              </div>
+              <span className="eyebrow">Done-For-You Agency Packages</span>
+              <h2>Launch a conversion site or automated AI growth stack</h2>
+              <p className="muted">Reserve with a 50% token advance; pay the remaining half only after preview approval.</p>
             </div>
+
             <div className="grid-3">
-              {catalog.packages.map((pkg) => {
-                const adv = Math.round((pkg.price * pkg.advancePercent) / 100);
+              {CATALOG.packages.map((pkg) => {
+                const advanceInr = Math.round((pkg.price * pkg.advancePercent) / 100);
                 return (
-                  <article key={pkg.id} className={`card glass-panel ${pkg.popular ? "featured-card" : ""}`}>
+                  <article className={`card glass-panel ${pkg.popular ? "featured-card" : ""}`} key={pkg.id}>
                     <div>
                       <div className="card-top">
                         <span className="chip">{pkg.delivery}</span>
-                        {pkg.popular && <span className="badge-green">Most Popular</span>}
+                        {pkg.popular && <span className="badge-green">Best ROI</span>}
                       </div>
                       <h3>{pkg.name}</h3>
-                      <p className="muted-sm">Best for: {pkg.bestFor}</p>
-                      <div className="price-row">
-                        <span className="price-main">{formatInr(pkg.price)}</span>
-                        <span className="muted-xs">({pkg.advancePercent}% adv: {formatInr(adv)})</span>
+                      <p className="muted-sm">{pkg.bestFor}</p>
+                      <div className="price-row tabular-nums">
+                        <span className="price-main">₹{pkg.price.toLocaleString("en-IN")}</span>
+                        <span className="muted-xs">₹{advanceInr.toLocaleString("en-IN")} advance</span>
                       </div>
                       <ul className="feature-list">
-                        {pkg.features.map((f) => (
-                          <li key={f}>
-                            <span className="check-dot">✓</span>
-                            <span>{f}</span>
+                        {pkg.features.map((feat) => (
+                          <li key={feat}>
+                            <span className="check-icon"><IconCheck /></span>
+                            <span>{feat}</span>
                           </li>
                         ))}
                       </ul>
                     </div>
+
                     <button type="button" className="btn btn-primary btn-full" onClick={() => setCheckoutItemId(pkg.id)}>
-                      Book Slot • Pay {formatInr(adv)} Advance
+                      Pay ₹{advanceInr.toLocaleString("en-IN")} Advance via UPI
                     </button>
                   </article>
                 );
@@ -370,88 +554,167 @@ export default function App() {
 
             <div className="planner-box glass-panel">
               <div>
-                <h3>Monthly Income Simulator</h3>
-                <p className="muted-sm">Model your client retainers + passive digital course sales.</p>
+                <span className="eyebrow">Revenue Simulator</span>
+                <h3>Project monthly cashflow with SkillCraft</h3>
                 <div className="kpi-readout">
-                  <span>Projected Revenue</span>
-                  <strong>{formatInr(projectedRevenue)}</strong>
+                  <span>Projected Monthly Income (0% gateway fees)</span>
+                  <strong className="tabular-nums">₹{projectedMonthly.toLocaleString("en-IN")} / month</strong>
                 </div>
               </div>
               <div className="planner-inputs">
-                <label className="field">
-                  <span>Client Projects</span>
-                  <input className="input" type="number" min="0" value={clients} onChange={(e) => setClients(Number(e.target.value) || 0)} />
+                <label className="field" htmlFor="sim-clients">
+                  <span>Website / Automation Clients per month</span>
+                  <input
+                    id="sim-clients"
+                    name="clientsPerMonth"
+                    type="number"
+                    min="0"
+                    max="100"
+                    className="input tabular-nums"
+                    value={clientsPerMo}
+                    onChange={(e) => setClientsPerMo(e.target.value)}
+                  />
                 </label>
-                <label className="field">
-                  <span>Avg Package (₹)</span>
-                  <input className="input" type="number" min="0" step="500" value={ticket} onChange={(e) => setTicket(Number(e.target.value) || 0)} />
+                <label className="field" htmlFor="sim-pkg">
+                  <span>Average Build Package (₹)</span>
+                  <select
+                    id="sim-pkg"
+                    name="packagePrice"
+                    className="input tabular-nums"
+                    value={pkgPrice}
+                    onChange={(e) => setPkgPrice(Number(e.target.value))}
+                  >
+                    <option value={1999}>₹1,999 Same-Day</option>
+                    <option value={3999}>₹3,999 AI Lead Engine</option>
+                    <option value={5999}>₹5,999 3D Spatial Stack</option>
+                  </select>
                 </label>
-                <label className="field">
-                  <span>Course Sales</span>
-                  <input className="input" type="number" min="0" value={enrollments} onChange={(e) => setEnrollments(Number(e.target.value) || 0)} />
+                <label className="field" htmlFor="sim-courses">
+                  <span>Course / Vault Sales per month</span>
+                  <input
+                    id="sim-courses"
+                    name="courseSalesPerMonth"
+                    type="number"
+                    min="0"
+                    max="500"
+                    className="input tabular-nums"
+                    value={courseSales}
+                    onChange={(e) => setCourseSales(e.target.value)}
+                  />
                 </label>
-                <label className="field">
-                  <span>Avg Course Price (₹)</span>
-                  <input className="input" type="number" min="0" step="100" value={courseAvg} onChange={(e) => setCourseAvg(Number(e.target.value) || 0)} />
-                </label>
+                <div className="field">
+                  <span>Quick Action</span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-full"
+                    onClick={() => jumpToAutomation("full-automation-retainer")}
+                  >
+                    Build This Income Stack
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </section>
+
+        <LeadAutomationConsole
+          selectedGoal={selectedGoal}
+          onGoalChange={setSelectedGoal}
+          onSelectItem={(itemId) => setCheckoutItemId(itemId)}
+          onToast={(msg) => setToast(msg)}
+        />
       </main>
 
       <footer className="footer">
         <div className="container footer-inner">
           <div>
-            <strong>{catalog.brand.name}</strong> • {catalog.brand.city}
+            <strong>{brand.name}</strong>
+            <p className="muted-xs">All-in-one Spatial Web, AI Automation &amp; 0%-Fee Kotak UPI Settlement.</p>
           </div>
-          <div className="muted-xs">
-            Direct Kotak UPI checkout verified server-side • All cybersecurity &amp; automation training is strictly for legal, authorized use.
+          <div className="footer-actions">
+            <a className="btn btn-sm btn-ghost" href={`${whatsappBaseUrl}`} target="_blank" rel="noreferrer">
+              WhatsApp Support
+            </a>
+            <button type="button" className="btn btn-sm btn-secondary" onClick={() => setToolkitOpen(true)}>
+              Open UPI QR Tool
+            </button>
           </div>
         </div>
       </footer>
 
-      <CheckoutModal itemId={checkoutItemId} onClose={() => setCheckoutItemId(null)} onToast={showToast} />
+      <CheckoutModal
+        itemId={checkoutItemId}
+        onClose={() => setCheckoutItemId(null)}
+        onToast={(msg) => setToast(msg)}
+      />
 
-      <ToolkitModal open={toolkitOpen} onClose={() => setToolkitOpen(false)} onToast={showToast} />
+      <ToolkitModal
+        open={toolkitOpen}
+        onClose={() => setToolkitOpen(false)}
+        onToast={(msg) => setToast(msg)}
+      />
+
+      <LivePreviewModal
+        niche={previewNiche}
+        whatsappBaseUrl={whatsappBaseUrl}
+        onClose={() => setPreviewNiche(null)}
+        onBookTemplate={(pkgId) => setCheckoutItemId(pkgId)}
+      />
 
       {syllabusCourse && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && setSyllabusCourse(null)}>
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="syllabus-modal-title"
+          onClick={(e) => e.target === e.currentTarget && setSyllabusCourse(null)}
+        >
           <div className="modal glass-panel">
             <div className="modal-head">
               <div>
-                <span className="pill-sm">{syllabusCourse.category}</span>
-                <h3>{syllabusCourse.title}</h3>
+                <span className="pill-sm">{syllabusCourse.category} · {syllabusCourse.level}</span>
+                <h2 id="syllabus-modal-title">{syllabusCourse.title}</h2>
               </div>
-              <button type="button" className="icon-btn" onClick={() => setSyllabusCourse(null)} aria-label="Close">
-                ✕
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setSyllabusCourse(null)}
+                aria-label="Close syllabus dialog"
+              >
+                <IconClose size={16} />
               </button>
             </div>
             <p className="muted-sm">{syllabusCourse.summary}</p>
-            <ul className="feature-list" style={{ margin: "14px 0 18px" }}>
-              {syllabusCourse.syllabus.map((s) => (
-                <li key={s}>
-                  <span className="check-dot">✓</span>
-                  <span>{s}</span>
+            <ul className="feature-list">
+              {syllabusCourse.syllabus.map((m) => (
+                <li key={m}>
+                  <span className="check-icon"><IconCheck /></span>
+                  <span>{m}</span>
                 </li>
               ))}
             </ul>
-            <button
-              type="button"
-              className="btn btn-primary btn-full"
-              onClick={() => {
-                const id = syllabusCourse.id;
-                setSyllabusCourse(null);
-                setCheckoutItemId(id);
-              }}
-            >
-              Enroll Now • {formatInr(syllabusCourse.price)}
-            </button>
+            <div className="modal-actions syllabus-cta">
+              <button
+                type="button"
+                className="btn btn-primary btn-full"
+                onClick={() => {
+                  const id = syllabusCourse.id;
+                  setSyllabusCourse(null);
+                  setCheckoutItemId(id);
+                }}
+              >
+                Enroll via Direct UPI (₹{syllabusCourse.price})
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {toast && <div className="toast show">{toast}</div>}
-    </div>
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
+    </>
   );
 }

@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { generateQrSvg } from "../utils/qr.js";
+import { IconClose } from "./Icons.jsx";
 
 export default function ToolkitModal({ open, onClose, onToast }) {
   const [biz, setBiz] = useState("SkillCraft Studio");
@@ -29,6 +30,15 @@ export default function ToolkitModal({ open, onClose, onToast }) {
     return { nowAmount: now, remAmount: rem, upiUri: uri, qrSvg: svg, waHref: href };
   }, [biz, vpa, client, service, total, advancePct, waNumber]);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const downloadSvg = () => {
@@ -43,15 +53,21 @@ export default function ToolkitModal({ open, onClose, onToast }) {
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="toolkit-modal-title"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="modal modal-wide glass-panel">
         <div className="modal-head">
           <div>
             <span className="pill-sm">Free Micro-SaaS Utility</span>
-            <h3>UPI QR + 50% Quote Generator</h3>
+            <h2 id="toolkit-modal-title">UPI QR &amp; 50% Quote Generator</h2>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-            ✕
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close toolkit dialog">
+            <IconClose size={16} />
           </button>
         </div>
 

@@ -316,6 +316,53 @@ export const CATALOG = {
       ],
       ctaLabel: "Reserve Free Demo Slot"
     }
+  ],
+
+  growthPatterns: [
+    {
+      id: "pattern-local-brand",
+      stage: "Local Business & Service Studio",
+      signal: "Traffic clicks ads or Maps, waits 4+ hours for a reply, and drops off.",
+      bottleneck: "Disconnected Instagram bio link, no instant pricing, and slow manual callbacks.",
+      automationLoop: "Spatial Hero Proof + 1-Tap Trial Pass + Automated WhatsApp Qualification + 0%-Fee UPI Advance QR",
+      liftMetric: "2.8× faster booking",
+      benchmark: "< 15s lead handoff",
+      recommendedItemId: "pkg-same-day",
+      recommendedGoal: "whatsapp-ai-bot"
+    },
+    {
+      id: "pattern-agency",
+      stage: "Agency & Solo Freelancer",
+      signal: "Custom proposals take days to prepare while warm prospects compare 4 vendors.",
+      bottleneck: "Static PDF decks fail to demonstrate live technical depth or collect instant token advances.",
+      automationLoop: "Interactive 3D Case Preview + Live Quote & QR Toolkit + Automated Scope Capture API",
+      liftMetric: "50% advance close",
+      benchmark: "₹35k–₹80k/mo recurring",
+      recommendedItemId: "pkg-growth-engine",
+      recommendedGoal: "spatial-3d-site"
+    },
+    {
+      id: "pattern-creator",
+      stage: "Educator & Digital Creator",
+      signal: "Audience watches reels/shorts but DMs go unanswered overnight.",
+      bottleneck: "High gateway fees (2%–3%) and multi-step checkout drop-off on mobile.",
+      automationLoop: "Interactive Syllabus Drawer + Server-Signed UPI Order + Automated UTR Receipt Verification",
+      liftMetric: "0% gateway fee",
+      benchmark: "Instant Kotak settlement",
+      recommendedItemId: "mcp-ai-agents-2026",
+      recommendedGoal: "high-income-skills"
+    },
+    {
+      id: "pattern-saas",
+      stage: "AI Startup & Growth Team",
+      signal: "Visitors skim headlines in 5 seconds without grasping multi-agent workflow value.",
+      bottleneck: "Text-heavy brochure pages with zero interactive product proof or structured AI telemetry.",
+      automationLoop: "R3F 3D System Topology + Predictive Goal Router + Server Webhook CRM Dispatch",
+      liftMetric: "3.4× demo conversion",
+      benchmark: "Single-repo Vercel edge",
+      recommendedItemId: "pkg-spatial-3d",
+      recommendedGoal: "full-automation-retainer"
+    }
   ]
 };
 
